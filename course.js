@@ -6,7 +6,7 @@ window.COURSE = {
   "eyebrow": "Formação em Terapia Ocupacional",
   "intro": "Do brincar ao cuidado no cotidiano, descubra a Terapia Ocupacional uma aula de cada vez.",
   "other": "Preparatório PMMG",
-  "otherKey": "pmmg",
-  ""otherURL": "https://ghost01dev.github.io/estudos.pmmg/",",
+  "otherURL": "https://ghost01dev.github.io/estudos.vertice/",
+  "",
   "examName": "Simulado de Terapia Ocupacional"
 };
