@@ -26,7 +26,7 @@ const stamp = mins => pad(Math.floor(mins/60)%24)+':'+pad(mins%60)+(mins>=1440?'
 const minutesOf = t => Number(t.slice(0,2))*60+Number(t.slice(3));
 const percent = (n,total) => total?Math.round(n*100/total):0;
 const shuffle = a => {const b=[...a];for(let j=b.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[b[j],b[k]]=[b[k],b[j]]}return b};
-const base = () => ({v:1,settings:{time:'19:00',duration:120,goal:10,days:[1,2,3,4,5,6,0],configured:false},completed:[],answers:{},attempts:[],history:[],sessions:{},blocks:{}});
+const base = () => ({v:1,settings:{time:'19:00',duration:120,goal:10,days:[1,2,3,4,5,6,0],configured:false},completed:[],answers:{},attempts:[],history:[],sessions:{},blocks:{},lessonNotes:{}});
 const storageKey = 'vertice.estudos.v1.'+C.key;
 let storageError=false;
 function readState(){
@@ -59,7 +59,7 @@ const sections=[
   ['Prática',[['questoes','Banco de questões','list-checks'],['simulados','Simulados','clipboard-list'],['revisao','Caderno de erros','bookmark']]],
   ['Aprendizado',[['desempenho','Desempenho','chart-no-axes-column-increasing'],['duvidas','Tira-dúvidas','messages-square']]]
 ];
-if(window.ATELIE)sections[2][1].push(['carta','Uma carta para você','notebook-pen'],['acolhimento','Cantinho do acolhimento','heart-handshake']);
+if(window.ATELIE)sections[2][1].push(['carta','Uma carta para você','notebook-pen'],['acolhimento','Cantinho do acolhimento','heart-handshake'],['anotacoes','Meu caderno','notebook-pen']);
 const brandName=window.ATELIE?'Ateliê da Raposa':'Vértice Estudos';
 const routeGroup = p => ({aula:'disciplinas',materia:'disciplinas',treino:'questoes',prova:'simulados',resultado:'desempenho'}[p]||p);
 const subjectIcons=['book-open','book-text','languages','scale','calculator','heart-handshake'];
@@ -141,8 +141,138 @@ function pagedLessons(list,offset,act){
 function lessonRow(l,j){const done=state.completed.includes(l.id);return '<a class="lesson-row" href="'+pageHref('aula',l.id)+'"><span class="step '+(done?'done':'')+'">'+(done?i('check',16):pad(j+1))+'</span><span><strong>'+h(l.title)+'</strong><small>'+h(l.level)+' · '+l.minutes+' min</small></span>'+i('chevron-right',16)+'</a>'}
 function catalog(){return title('Disciplinas','Explore as trilhas do básico ao avançado.')+'<div class="subject-grid catalog">'+subjects.map(subjectCard).join('')+'</div><section class="card list-card section-space"><div class="card-head"><h2>Encontrar uma aula</h2></div><div class="filters"><label class="searchbox">'+i('search',17)+'<input id="lesson-search" value="'+h(lessonQuery)+'" placeholder="Pesquisar tema ou aula" aria-label="Pesquisar tema ou aula"></label><select id="catalog-subject" aria-label="Filtrar por disciplina"><option value="">Todas as disciplinas</option>'+subjects.map(s=>'<option value="'+h(s.id)+'" '+(s.id===lessonSubject?'selected':'')+'>'+h(s.short||s.name)+'</option>').join('')+'</select><select id="lesson-level" aria-label="Filtrar por nível"><option value="">Todos os níveis</option>'+ids(lessons.map(l=>l.level)).map(v=>'<option '+(v===lessonFilter?'selected':'')+'>'+h(v)+'</option>').join('')+'</select></div><div id="lesson-results">'+lessonResults()+'</div></section>'}
 function lessonResults(){const a=lessons.filter(l=>(!lessonSubject||l.subject===lessonSubject)&&(!lessonFilter||l.level===lessonFilter)&&norm(l.title+' '+subjName(l.subject)+' '+l.summary).includes(norm(lessonQuery)));return a.length?pagedLessons(a,lessonOffset,'catalog-page'):empty('search','Nenhuma aula encontrada','Tente outro tema ou nível.')}
+
+/* Materiais derivados exclusivamente do conteúdo da aula aberta. */
+let materialSession=null;
+function materialParts(l){
+ return l.sections.filter(p=>p.title&&p.text&&!/para estudar com atenção/i.test(p.title));
+}
+function shortPassage(v,limit=260){
+ const text=String(v||'').trim();
+ if(text.length<=limit)return text;
+ const sentences=text.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g)||[text];
+ let out='';for(const sentence of sentences){const next=(out+' '+sentence.trim()).trim();if(next.length>limit)break;out=next}
+ if(out.length>65)return out+' …';
+ const cut=text.lastIndexOf(' ',limit);
+ return text.slice(0,cut>0?cut:limit).replace(/[,;:]$/,'')+'…';
+}
+function materialSource(l,printed=false){
+ return '<div class="material-source"><strong>Referência da aula:</strong> '+(printed?h(l.source?.title||'Material do Ateliê')+(l.source?.url?'<br>'+h(l.source.url):''):external(l.source,'text-link'))+'<br>Material de revisão elaborado a partir do conteúdo desta aula. Estudo complementar, não substitui formação ou avaliação profissional.</div>';
+}
+function mapMarkup(l){
+ const parts=[...materialParts(l),{title:'Exemplo aplicado',text:l.example},{title:'Para praticar',text:l.task}];
+ return '<div class="map-center"><strong>'+h(l.title)+'</strong><p>'+h(shortPassage(l.summary,280))+'</p></div><div class="map-branches">'+parts.map((p,j)=>'<section class="map-node"><strong><span class="map-number">'+(j+1)+'</span>'+h(p.title)+'</strong><p>'+h(shortPassage(p.text,300))+'</p></section>').join('')+'</div>';
+}
+function summaryMarkup(l){
+ const parts=[{title:'Ideia principal',text:l.summary},...materialParts(l),{title:'Exemplo aplicado',text:l.example},{title:'Pergunta de revisão',text:l.task},{title:'Resposta comentada',text:l.answer}];
+ const seen=new Set();return '<div class="summary-list">'+parts.filter(p=>{if(seen.has(p.text))return false;seen.add(p.text);return true}).map(p=>'<section><h3>'+h(p.title)+'</h3><p>'+h(shortPassage(p.text,440))+'</p></section>').join('')+'</div>';
+}
+function materialSlides(l){
+ const items=[{title:l.title,text:l.summary},...materialParts(l),{title:'Exemplo aplicado',text:l.example},{title:'Teste sua compreensão',text:l.task},{title:'Resposta comentada',text:l.answer}];
+ return items.filter(p=>p.text).flatMap(p=>{
+  if(p.text.length<=850)return [p];
+  const words=p.text.split(/\s+/),chunks=[];let buf='';
+  for(const word of words){if(buf.length+word.length>700){chunks.push(buf);buf=''}buf+=(buf?' ':'')+word}if(buf)chunks.push(buf);
+  return chunks.map((text,j)=>({title:p.title+(chunks.length>1?' · '+(j+1)+'/'+chunks.length:''),text}));
+ });
+}
+function slideMarkup(l,p,j,n){
+ return '<section class="study-slide"><span class="slide-kicker">Ateliê da Raposa · '+h(subjName(l.subject))+'</span><h3>'+h(p.title)+'</h3><p>'+h(p.text)+'</p><div class="slide-footer">'+h(l.level)+' · Slide '+(j+1)+' de '+n+'</div></section>';
+}
+function materialCards(l){
+ const own=questions.filter(q=>q.lesson===l.id);
+ return [{prompt:l.task,answer:l.answer,explanation:''},...own.map(q=>({prompt:q.prompt,answer:q.options[q.correct],explanation:q.explanation}))];
+}
+function materialItem(label,desc,kind,id,icon){
+ return '<button type="button" class="material-item" data-act="material:'+kind+':'+h(id)+'">'+iconbox(icon,'pale',19)+'<span><strong>'+h(label)+'</strong><small>'+h(desc)+'</small></span>'+i('chevron-right',15)+'</button>';
+}
+function lessonMaterials(l){
+ const note=state.lessonNotes?.[l.id]?.text||'';
+ return '<section class="lesson-materials" aria-label="Materiais da aula"><h2>Materiais da aula</h2>'+materialItem('Mapa mental','Conecte os conceitos e imprima em PDF.','mapa',l.id,'layers-3')+materialItem('Slides de apoio','Revise em uma apresentação interativa.','slides',l.id,'clipboard-list')+materialItem('Resumo da aula','Relembre os principais pontos.','resumo',l.id,'book-text')+materialItem('Flashcards',materialCards(l).length+' cartões para praticar a memória.','cards',l.id,'bookmark')+'</section><div class="lesson-note"><label for="lesson-note">Minhas anotações</label><textarea id="lesson-note" data-lesson="'+h(l.id)+'" maxlength="12000" placeholder="Anote o que aprendeu, suas dúvidas ou ideias…">'+h(note)+'</textarea><small id="note-status" role="status">Salvamento automático neste navegador.</small>'+link('Abrir meu caderno','anotacoes','text-link','notebook-pen')+'</div>';
+}
+function materialButton(label,action,disabled=false,cls='secondary'){
+ return '<button type="button" class="button '+cls+'" data-act="'+h(action)+'" '+(disabled?'disabled':'')+'>'+h(label)+'</button>';
+}
+function showMaterial(kind,id){
+ if(!lmap.has(id)||!['mapa','slides','resumo','cards'].includes(kind))return;
+ materialSession={kind,id,index:0,reveal:false};paintMaterial(true);
+}
+function paintMaterial(initial=false){
+ if(!materialSession)return;
+ const {kind,id,index,reveal}=materialSession,l=lmap.get(id);if(!l)return;
+ const names={mapa:'Mapa mental',slides:'Slides de apoio',resumo:'Resumo da aula',cards:'Flashcards'};
+ let body='',controls='';
+ if(kind==='mapa'||kind==='resumo'){
+  body=kind==='mapa'?mapMarkup(l):summaryMarkup(l);
+  controls='<div>'+materialButton('Imprimir / salvar PDF','material-print',false,'primary')+'</div>';
+ }else if(kind==='slides'){
+  const slides=materialSlides(l),n=slides.length,p=slides[index];
+  body='<div class="material-count" role="status">Slide '+(index+1)+' de '+n+'</div><div class="material-progress"><span style="width:'+((index+1)/n*100)+'%"></span></div>'+slideMarkup(l,p,index,n);
+  controls='<div>'+materialButton('Anterior','material-prev',index===0)+materialButton('Próximo','material-next',index===n-1,'primary')+'</div><div>'+materialButton('Tela cheia','material-fullscreen')+materialButton('Imprimir slides / PDF','material-print')+'</div>';
+ }else{
+  const cards=materialCards(l),n=cards.length,c=cards[index];
+  body='<div class="material-count" role="status">Cartão '+(index+1)+' de '+n+'</div><div class="material-progress"><span style="width:'+((index+1)/n*100)+'%"></span></div><div class="study-flashcard"><h3>Pergunta</h3><p>'+h(c.prompt)+'</p>'+(reveal?'<div class="flash-answer"><strong>Resposta</strong><p>'+h(c.answer)+'</p>'+(c.explanation&&c.explanation!==c.answer?'<p>'+h(c.explanation)+'</p>':'')+'</div>':'<p class="muted">Tente lembrar a resposta antes de revelar.</p>')+'</div>';
+  controls='<div>'+materialButton('Anterior','material-prev',index===0)+materialButton(reveal?'Ocultar resposta':'Revelar resposta','material-flip',false,'primary')+materialButton('Próximo','material-next',index===n-1)+'</div>';
+ }
+ openDialog('<div class="material-view"><div class="material-heading"><h2 id="modal-title">'+names[kind]+'</h2><button type="button" class="iconbutton" data-act="close" aria-label="Fechar material">'+i('x')+'</button></div><p class="material-subtitle">'+h(l.title)+'</p>'+body+'<div class="material-controls">'+controls+'</div>'+materialSource(l)+'</div>');
+ if(!initial)modal.querySelector?.('[data-act="'+(kind==='cards'?'material-flip':kind==='slides'?'material-next':'material-print')+'"]:not([disabled])')?.focus({preventScroll:true});
+}
+function materialMove(delta){
+ if(!materialSession)return;
+ const l=lmap.get(materialSession.id),kind=materialSession.kind;
+ if(kind!=='slides'&&kind!=='cards')return;
+ const n=(kind==='slides'?materialSlides(l):materialCards(l)).length;
+ const next=materialSession.index+delta;if(next<0||next>=n)return;
+ materialSession.index=next;materialSession.reveal=false;paintMaterial();
+}
+function clearMaterialPrint(){
+ document.body.classList.remove('atelie-printing');
+ $('#atelie-print')?.remove?.();
+}
+window.addEventListener('afterprint',clearMaterialPrint);
+function printMaterial(){
+ if(!materialSession)return;
+ const {id,kind}=materialSession,l=lmap.get(id);if(!l||kind==='cards')return;
+ if(document.fullscreenElement){document.exitFullscreen?.().catch(()=>{});notify('Saia da tela cheia e escolha imprimir novamente.');return;}
+ clearMaterialPrint();
+ const node=document.createElement('div');node.id='atelie-print';
+ const heading=kind==='mapa'?'Mapa mental':kind==='resumo'?'Resumo da aula':'Slides de apoio';
+ const body=kind==='mapa'?mapMarkup(l):kind==='resumo'?summaryMarkup(l):materialSlides(l).map((p,j,a)=>slideMarkup(l,p,j,a.length)).join('');
+ node.innerHTML='<h1>'+h(heading)+' · '+h(l.title)+'</h1><p>Ateliê da Raposa · '+h(subjName(l.subject))+'</p>'+body+materialSource(l,true);
+ document.body.appendChild(node);document.body.classList.add('atelie-printing');
+ try{window.print()}catch{clearMaterialPrint();notify('Não foi possível abrir a impressão.');}
+}
+function materialFullscreen(){
+ if(document.fullscreenElement){document.exitFullscreen?.().catch(()=>{});return;}
+ if(typeof modal.requestFullscreen!=='function'){notify('Tela cheia indisponível neste navegador.');return;}
+ modal.requestFullscreen().catch(()=>notify('Não foi possível ativar a tela cheia.'));
+}
+modal.addEventListener('close',()=>{
+ materialSession=null;
+ if(document.fullscreenElement===modal)document.exitFullscreen?.().catch(()=>{});
+});
+function saveLessonNote(el){
+ const id=el.dataset.lesson;if(!lmap.has(id))return;
+ state.lessonNotes=state.lessonNotes||{};
+ const value=String(el.value).slice(0,12000);
+ if(value.trim())state.lessonNotes[id]={text:value,updated:Date.now()};else delete state.lessonNotes[id];
+ let saved=true;try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{saved=false;storageError=true;}
+ const status=$('#note-status');if(status)status.textContent=saved?'Anotação salva neste navegador.':'Não foi possível salvar. Copie sua anotação antes de sair.';
+}
+function notesPage(){
+ const entries=Object.entries(state.lessonNotes||{}).filter(([id,n])=>lmap.has(id)&&n?.text?.trim()).sort((a,b)=>b[1].updated-a[1].updated);
+ return title('Meu caderno de anotações','Suas anotações pessoais, organizadas por aula. Salvas somente neste navegador.',entries.length?btn('Exportar anotações','notes-export','button secondary','book-text'):'')+'<section class="card list-card">'+(entries.length?entries.map(([id,n])=>'<article class="note-entry"><small>'+h(subjName(lmap.get(id).subject))+'</small><h3>'+h(lmap.get(id).title)+'</h3><p>'+h(n.text)+'</p>'+link('Abrir aula e editar','aula','text-link','notebook-pen',id)+'</article>').join(''):empty('notebook-pen','Seu caderno está vazio','Abra uma aula e escreva suas primeiras anotações.',link('Ver aulas','disciplinas','button primary','book-open')))+'</section>';
+}
+function exportNotes(){
+ const entries=Object.entries(state.lessonNotes||{}).filter(([id,n])=>lmap.has(id)&&n?.text?.trim());
+ if(!entries.length)return;
+ const text='Ateliê da Raposa — Meu caderno de anotações\n\n'+entries.map(([id,n])=>subjName(lmap.get(id).subject)+' · '+lmap.get(id).title+'\n'+n.text).join('\n\n————————————\n\n');
+ const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');
+ a.href=url;a.download='atelie-da-raposa-anotacoes.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
 function lessonPage(id){const l=lmap.get(id);if(!l)return catalog();const s=smap.get(l.subject),done=state.completed.includes(id),order=s.lessons.findIndex(a=>a.id===id),next=s.lessons[order+1];
- return back(s.name,'materia',s.id)+'<div class="article-layout"><article class="card reader"><div class="reader-meta">'+tag(l.level,'pale')+'<span>'+i('clock-3',15)+l.minutes+' min</span></div><h1>'+h(l.title)+'</h1><p class="lead">'+h(l.summary)+'</p>'+l.sections.map(part=>'<section><h2>'+h(part.title)+'</h2><p>'+h(part.text)+'</p></section>').join('')+'<div class="example"><h3>'+i('lightbulb',19)+'Exemplo aplicado</h3><p>'+h(l.example)+'</p></div><section><h2>Teste sua compreensão</h2><p>'+h(l.task)+'</p><details class="answer-detail"><summary>Ver resposta comentada</summary><p>'+h(l.answer)+'</p></details></section><div class="reader-actions">'+btn(done?'Aula concluída':'Marcar como concluída','complete:'+id,'button '+(done?'secondary':'primary'),done?'circle-check':'check')+(next?link('Próxima aula','aula','button secondary','arrow-right',next.id):link('Ver disciplina','materia','button secondary','library-big',s.id))+'</div></article><aside class="card info-card"><h2>Material de apoio</h2>'+(l.video?'<h4>Videoaula de reforço da unidade</h4>'+external(l.video,'resource'):'')+'<h4>Leitura de referência</h4>'+external(l.source,'resource')+'<div class="divider"></div>'+btn('Praticar esta aula','practice-lesson:'+id,'button primary full','list-checks')+btn('Tirar dúvida nesta aula','ask-lesson:'+id,'button secondary full','messages-square')+'</aside></div>'
+ return back(s.name,'materia',s.id)+'<div class="article-layout"><article class="card reader"><div class="reader-meta">'+tag(l.level,'pale')+'<span>'+i('clock-3',15)+l.minutes+' min</span></div><h1>'+h(l.title)+'</h1><p class="lead">'+h(l.summary)+'</p>'+l.sections.map(part=>'<section><h2>'+h(part.title)+'</h2><p>'+h(part.text)+'</p></section>').join('')+'<div class="example"><h3>'+i('lightbulb',19)+'Exemplo aplicado</h3><p>'+h(l.example)+'</p></div><section><h2>Teste sua compreensão</h2><p>'+h(l.task)+'</p><details class="answer-detail"><summary>Ver resposta comentada</summary><p>'+h(l.answer)+'</p></details></section><div class="reader-actions">'+btn(done?'Aula concluída':'Marcar como concluída','complete:'+id,'button '+(done?'secondary':'primary'),done?'circle-check':'check')+(next?link('Próxima aula','aula','button secondary','arrow-right',next.id):link('Ver disciplina','materia','button secondary','library-big',s.id))+'</div></article><aside class="card info-card"><h2>Material de apoio</h2>'+(l.video?'<h4>Videoaula de reforço da unidade</h4>'+external(l.video,'resource'):'')+'<h4>Leitura de referência</h4>'+external(l.source,'resource')+lessonMaterials(l)+'<div class="divider"></div>'+btn('Praticar esta aula','practice-lesson:'+id,'button primary full','list-checks')+btn('Tirar dúvida nesta aula','ask-lesson:'+id,'button secondary full','messages-square')+'</aside></div>'
 }
 function settingsModal(after=''){
  dialogAction=after;const s=state.settings;
@@ -281,14 +411,14 @@ function searchHelp(query){
  }
  for(const q of questions){const hits=relevance(q.prompt,words),score=hits*2+relevance(q.explanation,words)*1.6;if(score>=2)items.push({score,title:q.prompt,text:q.explanation,lesson:q.lesson,subject:q.subject,source:lmap.get(q.lesson)?.source})}
  items.sort((a,b)=>b.score-a.score);const unique=[];for(const item of items){if(!unique.some(x=>x.text===item.text)&&unique.length<3)unique.push(item)}
- return '<section class="card list-card section-space" id="help-results"><div class="card-head"><h2>Consulta ao material</h2></div>'+(unique.length?'<p class="help-intro">Trechos relacionados a “'+h(query)+'”</p>'+unique.map(a=>'<article class="help-result">'+tag(subjName(a.subject),'pale')+'<h3>'+h(a.title)+'</h3><p>'+h(a.text)+'</p><div>'+link('Estudar o tema','aula','text-link','book-open',a.lesson)+external(a.source,'text-link')+'</div></article>').join(''):empty('search','Nenhum trecho encontrado','Experimente o nome da disciplina ou palavras específicas de uma aula.'))+'</section>'
+ return '<section class="card list-card section-space" id="help-results"><div class="card-head"><h2>Consulta ao material</h2></div>'+(unique.length?'<p class="help-intro">Trechos relacionados a “'+h(query)+'”</p>'+unique.map(a=>'<article class="help-result">'+tag(subjName(a.subject),'pale')+'<h3>'+h(a.title)+'</h3><p>'+h(a.text)+'</p><div>'+link('Estudar o tema','aula','text-link','book-open',a.lesson)+btn('Mapa mental','material:mapa:'+a.lesson,'button secondary','layers-3')+external(a.source,'text-link')+'</div></article>').join(''):empty('search','Nenhum trecho encontrado','Experimente o nome da disciplina ou palavras específicas de uma aula.'))+'</section>'
 }
 function contextualHelp(id){const q=qmap.get(id);if(!q)return '';const l=lmap.get(q.lesson);return '<section class="card form-card context-question"><div class="card-head"><h2>Sua dúvida sobre a questão</h2>'+tag(subjName(q.subject),'pale')+'</div><h3>'+h(q.prompt)+'</h3><p><strong>Alternativa '+String.fromCharCode(65+q.correct)+'</strong> · '+h(q.options[q.correct])+'</p><p>'+h(q.explanation)+'</p><div class="reader-actions">'+link('Revisar a aula','aula','button secondary','book-open',l.id)+external(l.source,'text-link')+'</div></section>'}
 function helpPage(id){return title('Tira-dúvidas','Consulte as explicações das aulas e das questões comentadas.')+contextualHelp(id)+'<section class="card form-card help-card"><div class="card-head"><div class="section-label">'+iconbox('messages-square','sage')+'<h2>Qual é sua dúvida?</h2></div></div><form id="help-form"><label class="sr-only" for="help-query">Pergunta ou tema</label><textarea name="query" id="help-query" required minlength="2" maxlength="500" rows="3" placeholder="Escreva sua pergunta ou um tema da disciplina…">'+h(helpQuery)+'</textarea><div class="help-submit"><small>Busca nas aulas e respostas comentadas deste ambiente.</small><button class="button primary" type="submit">Consultar '+i('search',16)+'</button></div></form><div class="suggestions">'+subjects.slice(0,3).map(s=>'<button class="tag" data-act="help-suggestion" data-id="'+h(s.lessons[0].title)+'">'+h(s.lessons[0].title)+'</button>').join('')+'</div></section>'+searchHelp(helpQuery)+'<section class="card list-card section-space"><div class="card-head"><h2>Fontes de estudo</h2></div><div class="sources">'+D.sources.map(src=>external(src,'resource')).join('')+'</div></section>'}
 function render(){
  const {page,id}=current();clearInterval(timerHandle);let body;
  const exam=state.sessions.exam;if(exam&&exam.end<=Date.now()){finalize('exam',true);return}
- switch(page){case 'acolhimento':body=careCorner();break;case 'carta':body=window.ATELIE?window.ATELIE.letter(pageHref('aula',(lessons.find(l=>norm(l.title).includes('brincar'))||lessons[0]).id)):home();break;case 'cronograma':body=schedule();break;case 'disciplinas':body=catalog();break;case 'materia':body=subjectPage(id);break;case 'aula':body=lessonPage(id);break;case 'questoes':body=practicePage();break;case 'simulados':body=examsPage();break;case 'prova':body=quizPage('exam');break;case 'treino':body=quizPage('practice');break;case 'resultado':body=resultPage(id);break;case 'revisao':body=errorsPage();break;case 'desempenho':body=performancePage();break;case 'duvidas':body=helpPage(id);break;default:body=home()}
+ switch(page){case 'anotacoes':body=notesPage();break;case 'acolhimento':body=careCorner();break;case 'carta':body=window.ATELIE?window.ATELIE.letter(pageHref('aula',(lessons.find(l=>norm(l.title).includes('brincar'))||lessons[0]).id)):home();break;case 'cronograma':body=schedule();break;case 'disciplinas':body=catalog();break;case 'materia':body=subjectPage(id);break;case 'aula':body=lessonPage(id);break;case 'questoes':body=practicePage();break;case 'simulados':body=examsPage();break;case 'prova':body=quizPage('exam');break;case 'treino':body=quizPage('practice');break;case 'resultado':body=resultPage(id);break;case 'revisao':body=errorsPage();break;case 'desempenho':body=performancePage();break;case 'duvidas':body=helpPage(id);break;default:body=home()}
  const pageName=sections.flatMap(s=>s[1]).find(s=>s[0]===routeGroup(page))?.[1]||'Visão geral';document.title=pageName+' · '+C.nav+' | '+brandName;
  $('#app').innerHTML=sidebar(page)+(navOpen?'<button class="scrim" data-act="menu" aria-label="Fechar menu"></button>':'')+'<div class="workspace">'+header()+'<main id="main" tabindex="-1">'+(storageError?'<p class="form-error">Espaço indisponível para salvar o progresso neste navegador.</p>':'')+body+'</main><footer><span>'+h(brandName)+'</span><span>Progresso salvo neste navegador</span></footer></div>';
  const prev=$('[data-act="week-prev"]'),next=$('[data-act="week-next"]');if(prev)prev.setAttribute('aria-label','Semana anterior');if(next)next.setAttribute('aria-label','Próxima semana');
@@ -305,6 +435,13 @@ document.addEventListener('click',ev=>{
  switch(act){
  case 'menu':navOpen=!navOpen;render();break;
  case 'close':closeDialog();break;
+ case 'material':{const [kind,...parts]=arg.split(':');showMaterial(kind,parts.join(':'));break}
+ case 'material-prev':materialMove(-1);break;
+ case 'material-next':materialMove(1);break;
+ case 'material-flip':if(materialSession?.kind==='cards'){materialSession.reveal=!materialSession.reveal;paintMaterial()}break;
+ case 'material-fullscreen':materialFullscreen();break;
+ case 'material-print':printMaterial();break;
+ case 'notes-export':exportNotes();break;
  case 'switcher':if(window.PORTABLE_EDITION){go('painel')}else{switcher()}break;
  case 'settings':settingsModal();break;
  case 'start':if(!state.settings.configured)settingsModal('begin');else beginLesson();break;
@@ -343,9 +480,9 @@ document.addEventListener('submit',ev=>{
  }else if(f.id==='practice-form'){startPractice(f.elements.subject.value,num(f.elements.amount.value,1,questions.length),false,false,f.elements.lesson.value)}
  else if(f.id==='help-form'){const query=f.elements.query.value.trim();if(query.length<2){f.elements.query.setCustomValidity('Digite pelo menos duas letras.');f.elements.query.reportValidity();return}helpQuery=query;render();$('#help-results')?.scrollIntoView({block:'start'})}
 });
-document.addEventListener('input',ev=>{const el=ev.target;if(el.closest('#settings-form'))updatePlanPreview();if(el.id==='help-query')el.setCustomValidity('');if(el.id==='lesson-search'){lessonQuery=el.value;lessonOffset=0;$('#lesson-results').innerHTML=lessonResults()}});
+document.addEventListener('input',ev=>{const el=ev.target;if(el.id==='lesson-note')saveLessonNote(el);if(el.closest('#settings-form'))updatePlanPreview();if(el.id==='help-query')el.setCustomValidity('');if(el.id==='lesson-search'){lessonQuery=el.value;lessonOffset=0;$('#lesson-results').innerHTML=lessonResults()}});
 document.addEventListener('change',ev=>{const el=ev.target;if(el.id==='catalog-subject'){lessonSubject=el.value;lessonOffset=0;$('#lesson-results').innerHTML=lessonResults()}else if(el.id==='lesson-level'){lessonFilter=el.value;lessonOffset=0;$('#lesson-results').innerHTML=lessonResults()}else if(el.id==='practice-subject'||el.id==='practice-lesson'){if(el.id==='practice-subject'){chosenTopic=el.value;selectedLesson='';$('#lesson-choice').hidden=!chosenTopic;$('#practice-lesson').innerHTML='<option value="">Todas as aulas da disciplina</option>'+lessonOptions()}else{selectedLesson=el.value}const max=availableCount();const a=$('#practice-amount');a.max=max;a.value=Math.min(Number(a.value)||state.settings.goal,max);$('#available-count').textContent=max.toLocaleString('pt-BR')+' questões disponíveis para este filtro.'}});
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&navOpen&&!modal.open){navOpen=false;render()}});
+document.addEventListener('keydown',ev=>{if(modal.open&&materialSession&&['slides','cards'].includes(materialSession.kind)&&['ArrowLeft','ArrowRight'].includes(ev.key)&&!ev.altKey&&!ev.ctrlKey&&!ev.metaKey){ev.preventDefault();materialMove(ev.key==='ArrowLeft'?-1:1);return}if(ev.key==='Escape'&&navOpen&&!modal.open){navOpen=false;render()}});
 document.querySelector('.skip').addEventListener('click',ev=>{ev.preventDefault();$('#main')?.focus()});
 window.addEventListener('hashchange',()=>{navOpen=false;if(modal.open)closeDialog();if(current().page==='painel'){weekOffset=0;selectedDate=today()}render();window.scrollTo(0,0);$('#main')?.focus({preventScroll:true})});
 window.addEventListener('storage',ev=>{if(ev.key===storageKey){state=readState();if(!modal.open)render()}});
