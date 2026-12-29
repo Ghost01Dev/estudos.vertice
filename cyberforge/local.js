@@ -49,7 +49,7 @@ function readBackup(raw){
  const data=JSON.parse(raw,(key,value)=>{check(!['__proto__','prototype','constructor'].includes(key));return value});
  check(obj(data)&&obj(data.academy)&&obj(data.lessons)&&obj(data.solved)&&obj(data.certificates));
  const s=defaultState();
- s.name=str(data.name,150);s.createdAt=num(data.createdAt);
+ s.name=displayAlias(str(data.name,150));s.createdAt=num(data.createdAt);
  const flag=x=>{check(typeof x==='boolean'||Number.isSafeInteger(x));return x};
  for(const key of ['academy','lessons'])s[key]=map(data[key],flag);
  s.solved=map(data.solved,x=>({xp:num(x.xp),date:num(x.date)}));

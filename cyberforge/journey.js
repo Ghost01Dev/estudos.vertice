@@ -1,11 +1,42 @@
 let monitorTimer=null,radarFrame=0;
 const proTitles={soc:'Monitor SOC',network:'Simulador de redes',linux:'Linux guiado',mentor:'Tutor de estudos',roadmap:'Plano de carreira',interview:'Entrevistas',portfolio:'Portfólio',exams:'Provas e revisão','exam-run':'Simulado',verify:'Conferir certificado'};
-function rankTitle(){return [[10000,'Especialista'],[5000,'Supervisor'],[2000,'Analista'],[750,'Operador'],[250,'Aprendiz'],[0,'Recruta']].find(x=>points()>=x[0])[1]}
+/* Os títulos são marcos de estudo. A pontuação continua valendo 250 XP por nível. */
+const cyberTitles=[
+ [1,'White Hat'],[2,'Bug Hunter'],[3,'Analista SOC'],[4,'Blue Teamer'],
+ [5,'Threat Hunter'],[6,'Perito Digital'],[7,'Purple Teamer'],
+ [8,'Defensor de Redes'],[11,'Cloud Defender'],[14,'Engenheiro de Detecção'],
+ [17,'Arquiteto de Segurança'],[20,'Cyber Guardian'],[25,'Cyber Elite'],
+ [30,'Mestre da Defesa'],[35,'Kernel Master'],[40,'Root Master'],
+ [45,'Mestre CyberForge'],[50,'Grão-Mestre CyberForge'],[60,'Lenda CyberForge']
+];
+function titleIndex(lv){
+ let i=cyberTitles.length-1;
+ while(i>0&&lv<cyberTitles[i][0])i--;
+ return i
+}
+function rankTitle(lv=level()){
+ const i=titleIndex(lv),[first,name]=cyberTitles[i],end=cyberTitles[i+1]?.[0];
+ if(end===first+1)return name;
+ const grade=lv-first+1;
+ return name+' '+(['','I','II','III','IV','V','VI','VII','VIII','IX','X'][grade]||grade)
+}
+function rankPanel(profile=false){
+ const xp=points(),lv=level(),idx=titleIndex(lv),step=xp%xpPerLevel;
+ const tiers=cyberTitles.map(([start,name],i)=>{
+  const last=cyberTitles[i+1]?.[0]-1;
+  const range=!Number.isFinite(last)?start+'+':last===start?start:start+'–'+last;
+  return '<li'+(i===idx?' aria-current="step"':'')+'><span>Nv. '+range+'</span><strong>'+name+'</strong><small>'+(i===idx?'Atual':i<idx?'✓ Obtido':((start-1)*xpPerLevel).toLocaleString('pt-BR')+' XP')+'</small></li>'
+ }).join('');
+ return '<section class="card cyber-rank"><div class="rank-heading"><div class="rank-symbol">'+cfIcons.soc+'</div><div><div class="eyebrow">'+(profile?esc(state.name)+' · ':'')+'Nível '+lv+'</div><h2>'+rankTitle(lv)+'</h2></div><span class="rank-total">'+xp.toLocaleString('pt-BR')+' XP</span></div>'+
+ '<div class="progress" role="progressbar" aria-label="XP para subir de nível" aria-valuemin="0" aria-valuemax="'+xpPerLevel+'" aria-valuenow="'+step+'"><div style="width:'+step/xpPerLevel*100+'%"></div></div>'+
+ '<div class="rank-next"><span>Próximo título · <strong>'+rankTitle(lv+1)+'</strong></span><span>Faltam '+(xpPerLevel-step)+' XP</span></div>'+
+ '<details><summary>Ver todos os títulos</summary><p>Cada nível vale '+xpPerLevel+' XP. Os números ao lado dos títulos indicam seu avanço na mesma faixa. O XP acumulado permanece quando a temporada muda.</p><ol>'+tiers+'</ol></details></section>'
+}
 function proAwards(){let p=profState();return [['☑','Avaliação integradora','Acerte 80% na prova integradora',examSummary().passed],['⌗','Arquiteto de redes','Conclua as três missões de rede',netScenarios.every(x=>p.network[x.id])],['>_','Operador Linux','Conclua as seis missões no terminal guiado',linuxMissions.every(x=>p.linux[x.id])],['◉','Plantão completo','Classifique todos os alertas do monitor SOC',socAlerts.every(x=>p.soc[x.id])],['◎','Em preparação','Conclua uma entrevista com autoavaliação',Object.values(p.interviews).some(x=>x.finished)]]}
 function seasonPanel(){
  const now=dayKey().slice(0,7),month=new Date(now+'-15T12:00:00Z').toLocaleString('pt-BR',{month:'long',year:'numeric'}),earned=state.activity.filter(a=>dayKey(a.date).startsWith(now)).reduce((s,a)=>s+Number(a.xp||0),0);
  const goals=[150,450,900,1500],next=goals.find(x=>x>earned);
- return '<div class="pro-banner"><div><div class="eyebrow">Temporada de '+month+'</div><h2>Patente de '+rankTitle()+'</h2><p>'+earned+' XP nesta temporada · '+(next?'Faltam '+(next-earned)+' XP para a próxima medalha.':'Todas as medalhas do mês conquistadas.')+'</p><div class="award-goals">'+goals.map(g=>'<span class="badge '+(earned>=g?'done':'neutral')+'">'+(earned>=g?'✓ ':'')+g+' XP</span>').join('')+'</div></div><div class="pro-bignum"><strong>'+goals.filter(g=>earned>=g).length+'/4</strong><span>Medalhas mensais</span></div></div>'
+ return '<div class="pro-banner"><div><div class="eyebrow">Temporada de '+month+'</div><h2>Medalhas do mês</h2><p>'+earned+' XP nesta temporada · '+(next?'Faltam '+(next-earned)+' XP para a próxima medalha.':'Todas as medalhas do mês conquistadas.')+'</p><div class="award-goals">'+goals.map(g=>'<span class="badge '+(earned>=g?'done':'neutral')+'">'+(earned>=g?'✓ ':'')+g+' XP</span>').join('')+'</div></div><div class="pro-bignum"><strong>'+goals.filter(g=>earned>=g).length+'/4</strong><span>Medalhas mensais</span></div></div>'
 }
 function renderHome(){
  let r=routineRecommendations(),done=academyCount()+Object.keys(state.lessons).length,p=profState();
