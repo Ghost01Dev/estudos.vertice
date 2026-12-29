@@ -65,10 +65,23 @@ function readBackup(raw){
   const pinned=list(x.pinned).map(v=>{check(op.events.some(e=>e.id===v));return v});
   return {stage:num(x.stage,4),pinned,answers:list(x.answers,2).map(a=>num(a,12)),attempts:num(x.attempts),hints:num(x.hints),notes:str(x.notes),completed:!!x.completed,startedAt:num(x.startedAt),completedAt:num(x.completedAt||0)}
  });
+ s.areaResults=map(data.areaResults||{},(r,id)=>{
+  const role=areaRole(id);check(role&&obj(r));
+  const d=areaDefinition(role,s);check(d.done===d.total);
+  const best=num(r.best,AREA_COUNT),last=num(r.last,AREA_COUNT),tries=num(r.tries);
+  check(tries>0&&last<=best&&(tries>1||last===best));
+  return {tries,best,last,date:num(r.date)}
+ });
  const defs=certificateDefinitions();
  s.certificates=map(data.certificates,(x,id)=>{
   const def=defs.find(c=>c.id===id);check(def&&/^CF-([A-F0-9]{6}-){2}[A-F0-9]{6}$/.test(str(x.code,24)));
-  return {id,name:str(x.name,90),course:def.name,kind:def.kind,unit:def.unit,total:def.total,minutes:def.minutes,date:num(x.date),code:x.code}
+  let extra={};
+  if(def.areaId){
+   const d=areaDefinition(areaRole(def.areaId),s);
+   check(certificateReady(d)&&x.areaId===d.areaId&&x.right===d.right);
+   extra={areaId:d.areaId,right:d.right}
+  }
+  return {...extra,id,name:str(x.name,90),course:def.name,kind:def.kind,unit:def.unit,total:def.total,minutes:def.minutes,date:num(x.date),code:x.code}
  });
  const p=data.prof||{},out=s.prof={};
  for(const key of ['soc','linux','network'])out[key]=map(p[key]||{},flag);
@@ -76,7 +89,11 @@ function readBackup(raw){
  const plan=p.roadmap||{};out.roadmap={role:str(plan.role||'',100),pace:num(plan.pace||30,1440)};
  out.interviews=map(p.interviews||{},x=>({step:Math.min(num(x.step),4),notes:list(x.notes,5).map(v=>str(v||'')),rating:list(x.rating,5).map(v=>num(v,3)),finished:!!x.finished}));
  out.attempts=map(p.attempts||{},x=>({right:num(x.right),wrong:num(x.wrong),last:num(x.last),lastRight:!!x.lastRight}));
- out.exams=list(p.exams||[],100).map(x=>({name:str(x.name),final:!!x.final,verified:false,right:num(x.right),score:num(x.score,100),count:num(x.count),date:num(x.date)}));
+ out.exams=list(p.exams||[],100).map(x=>{
+  const entry={name:str(x.name),final:!!x.final,verified:false,right:num(x.right),score:num(x.score,100),count:num(x.count),date:num(x.date)};
+  if(x.areaId){check(areaRole(x.areaId)&&!entry.final&&entry.count===AREA_COUNT&&entry.right<=AREA_COUNT&&entry.score===areaPercent(entry.right));entry.areaId=x.areaId}
+  return entry
+ });
  out.passed=!!p.passed;
  return s
 }
@@ -86,6 +103,6 @@ function lookupCredential(){
  const run=()=>{const code=$('#verify-code').value.trim().toUpperCase(),out=$('#verify-result');out.textContent='Consultando…';
  if(!/^CF-([0-9A-F]{6}-){2}[0-9A-F]{6}$/.test(code)){out.textContent='Confira o formato do código.';return}
  const local=Object.values(state.certificates||{}).find(x=>x.code===code);
- out.innerHTML=local?'<div class="notice success"><strong>Registro local encontrado</strong><h3>'+esc(local.course)+'</h3>'+esc(local.name)+' · '+esc(certificateDate(local.date))+'<p>Certificado de estudo sem validação pública.</p></div>':'<div class="notice">Código não encontrado. Se o certificado foi emitido em outro dispositivo, importe seus dados em Configurações.</div>'};
+ out.innerHTML=local?'<div class="notice success"><strong>Registro local encontrado</strong><h3>'+esc(local.course)+'</h3>'+esc(local.name)+' · '+esc(certificateDate(local.date))+(local.areaId?'<p>Prova de área · '+local.right+' de 20 acertos · '+areaPercent(local.right)+'%</p>':'')+'<p>Certificado de estudo sem validação pública.</p></div>':'<div class="notice">Código não encontrado. Se o certificado foi emitido em outro dispositivo, importe seus dados em Configurações.</div>'};
  $('#verify-form').onsubmit=e=>{e.preventDefault();run()};if(params){$('#verify-code').value=params;run()}
 }

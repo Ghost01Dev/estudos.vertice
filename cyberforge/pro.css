@@ -184,3 +184,64 @@ html{scrollbar-color:#2d455d var(--bg)}
 .cyber-rank li[aria-current]{background:#163932;border-radius:6px}
 .cyber-rank li[aria-current],.cyber-rank li[aria-current]>*{color:var(--accent)}
 @media(max-width:520px){.rank-heading{gap:9px}.rank-symbol{width:39px;height:44px}.rank-symbol svg{width:23px;height:23px}.rank-total{font-size:.84rem}.cyber-rank li{grid-template-columns:59px minmax(0,1fr) auto;padding:10px 3px;gap:6px;font-size:.78rem}.cyber-rank li small{font-size:.7rem}}
+
+/* Formação e prova por área */
+.area-picker{display:flex;align-items:center;gap:14px;margin:0 0 18px}
+.area-picker label{font-size:.92rem;color:var(--muted);font-weight:600}
+.area-picker .field{width:100%;min-width:0;max-width:410px}
+.area-banner{background:radial-gradient(ellipse at 83% 50%,#0e50484d,transparent 45%),linear-gradient(110deg,#111f31,#0d252e);gap:22px}
+.area-copy{flex:1;min-width:0}
+.area-copy .eyebrow{margin:0 0 6px}
+.area-banner .area-copy p{margin:9px 0 14px;max-width:570px}
+.area-copy .meta{margin:16px 0 6px;font-size:.88rem;color:#ccdae7}
+.area-copy .meta strong{color:var(--accent)}
+.area-copy .progress{margin:0;height:7px}
+.area-copy .progress>div{background:linear-gradient(90deg,#24b9a0,#69efbc)}
+.area-emblem{width:clamp(145px,19vw,225px);color:#71efca;margin:0 3%;filter:drop-shadow(0 0 16px #22977a5c);flex-shrink:0}
+.area-banner .area-copy p.area-last{font-size:.86rem;margin:15px 0 0}
+.area-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.area-steps .card{padding:20px}
+.area-steps .eyebrow{margin:0 0 10px;font-size:.75rem}
+.area-steps h3{margin:0 0 8px;font-size:1.08rem}
+.area-steps p,.area-note{color:var(--muted);font-size:.88rem;line-height:1.6;margin:0}
+.area-note{margin:18px 0}
+.area-steps .btn{margin-top:12px}
+.area-num{display:grid;place-items:center;width:33px;height:33px;font:600 .84rem ui-monospace,monospace;color:#afc5d9;background:#1b2b40;border-radius:9px;flex-shrink:0}
+.area-num.complete{color:var(--accent);background:#103b33}
+.area-course{margin:0 0 16px}
+.area-course strong{color:var(--text)}
+.area-course .btn{flex-shrink:0}
+#view .area-link{margin-bottom:18px}
+.area-path .rowtext strong{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:1020px){
+ .area-steps{grid-template-columns:1fr;gap:10px}
+ .area-steps .card{padding:16px}
+ .area-steps .eyebrow{margin-bottom:5px}
+ .area-emblem{display:none}
+ .area-banner .area-copy{width:100%}
+}
+@media(max-width:600px){
+ .area-picker{align-items:stretch;flex-direction:column;gap:6px}
+ .area-picker .field{flex:auto;max-width:none;font-size:16px}
+ .area-banner .actions{display:grid;grid-template-columns:1fr;width:100%;gap:9px}
+ .area-path .list-row{display:flex;flex-wrap:nowrap;gap:9px}
+ .area-path .rowtext{min-width:0}
+ .area-path .rowtext small{white-space:normal}
+ .area-path .area-num{display:none}
+ .area-path .btn{width:auto;flex-shrink:0}
+ .area-course .btn{width:100%}
+}
+.exam-guide{margin:-5px 0 16px;font-size:.93rem;color:#b6cbde}
+.certificate-details .area-score{padding:11px 12px;border-radius:8px;background:#142d33;color:#b6f4e3;line-height:1.55}
+#sidebar .navitem[data-route="area"] svg{color:var(--accent)}
+@media(max-width:760px){#sidebar{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}.area-picker select{display:block;text-overflow:ellipsis}}
+.score-row .btn+.btn{margin-left:6px}
+@media(max-width:600px){
+ #view .course-overview{padding:16px}
+ #view .course-overview-top{display:grid;grid-template-columns:1fr auto;gap:12px}
+ #view .course-overview-top>div:nth-child(2){grid-column:1/-1;grid-row:2}
+ #view .course-overview-top p{margin-bottom:0;min-height:0}
+ #view .course-overview .actions .btn{width:100%}
+ #view .course-overview-top .badge{grid-column:2;grid-row:1}
+ #view .score-row .btn{margin:8px 6px 0 0}
+}
