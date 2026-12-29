@@ -30,19 +30,19 @@ let activeTest=null;
 function restoreExam(){
  try{
   const t=JSON.parse(sessionStorage.getItem('cf-pages-exam-v1'));
-  if(!t||!Array.isArray(t.ids)||!t.ids.length||!t.ids.every(id=>questionById.has(id))||
+  if(isAssessed(t)||interrupted){sessionStorage.removeItem(pauseKey);return}
+  if(!t||typeof t.name!=='string'||t.name.length>160||!Array.isArray(t.ids)||t.ids.length>50||new Set(t.ids).size!==t.ids.length||!t.ids.length||!t.ids.every(id=>questionById.has(id))||
    !Number.isInteger(t.index)||t.index<0||t.index>=t.ids.length||!Array.isArray(t.answers)||
    t.answers.length<t.index||t.answers.length>t.index+1)return;
   t.list=t.ids.map(id=>questionById.get(id));
   if(!t.answers.every((a,i)=>Number.isInteger(a)&&a>=0&&a<t.list[i].options.length))return;
-  if(t.areaId&&(!validAreaPaper(t)||t.practiceId))return;
-  if(t.areaId)t.list=orderedAreaChoices(t.list);
+  
   if(t.practiceId&&(!areaRole(t.practiceId)||t.final))return;
-  activeTest=t
+  activeTest={name:t.name,final:false,list:t.list,index:t.index,answers:t.answers,practiceId:t.practiceId}
  }catch{}
 }
 function keepExam(){
- try{if(!activeTest||activeTest.index>=activeTest.list.length)sessionStorage.removeItem('cf-pages-exam-v1');else{const {list,...rest}=activeTest;sessionStorage.setItem('cf-pages-exam-v1',JSON.stringify({...rest,ids:list.map(q=>q.id)}))}}catch{}
+ try{if(!activeTest||isAssessed(activeTest)||activeTest.index>=activeTest.list.length)sessionStorage.removeItem('cf-pages-exam-v1');else{const {list,...rest}=activeTest;sessionStorage.setItem('cf-pages-exam-v1',JSON.stringify({...rest,ids:list.map(q=>q.id)}))}}catch{}
 }
 function startFinal(){startQuiz(questionBank,30,'Prova integradora',true)}
 function examSummary(){let p=profState(),a=Object.values(p.attempts),total=a.reduce((n,x)=>n+x.right+x.wrong,0),right=a.reduce((n,x)=>n+x.right,0);return {unique:a.length,total,right,pending:wrongQueue().length,rate:total?Math.round(right/total*100):0,passed:!!p.passed||p.exams.some(x=>x.final&&!x.areaId&&x.score>=80)}}
@@ -53,8 +53,8 @@ function examsPage(){
  (activeTest&&activeTest.index<activeTest.list.length?'<div class="notice cert-course-notice">Você tem uma avaliação em andamento. Começar outra encerra a tentativa atual.'+btn('Retomar avaliação','exam-run','','primary')+'</div>':'')+
  '<div class="pro-banner"><div><div class="eyebrow">PLANO DE ESTUDOS</div><h2>Transforme erros em domínio.</h2><p>Escolha uma área, faça uma prova ou revise o que ainda precisa de atenção.</p><div class="actions"><button id="review-start" class="btn primary" '+(!m.pending?'disabled':'')+'>Revisar '+m.pending+(m.pending===1?' erro':' erros')+'</button><button id="final-start" class="btn ghost">Prova integradora · 30 questões</button></div></div><div class="pro-bignum"><strong>'+m.rate+'%</strong><span>Taxa de acertos</span></div></div>'+
  '<div class="stats">'+[['Questões respondidas',m.unique],['Tentativas',m.total],['Erros a revisar',m.pending],['Provas concluídas',p.exams.length]].map(([label,val])=>'<div class="stat"><div><small>'+label+'</small><strong>'+val+'</strong></div></div>').join('')+'</div>'+
- '<div class="split"><article class="card"><h2>Montar simulado</h2><form class="form-fields" id="quiz-config"><label>Área<select name="area">'+testAreas().map(x=>'<option value="'+x+'">'+esc(areaName(x))+'</option>').join('')+'</select></label><label>Nível<select name="level"><option value="all">Todos</option><option>Iniciante</option><option>Intermediário</option><option>Avançado</option></select></label><label>Questões<select name="count"><option>10</option><option>20</option><option>30</option><option>50</option></select></label><button class="btn primary">Começar simulado</button></form><p>As questões aparecem em ordem aleatória e têm explicações após cada resposta. A prova integradora exige 24 acertos em 30 questões. A correção é feita neste navegador ao terminar.</p></article><article class="card"><h2>Revisão inteligente</h2><p>Se você errar, a pergunta entra na fila de revisão. Uma resposta correta a retira da fila, mas o histórico fica preservado.</p>'+ (m.pending?wrongQueue().slice(0,5).map(q=>'<div class="pro-queue"><strong>'+esc(q.title)+'</strong><span>'+profState().attempts[q.id].wrong+' erro(s)</span></div>').join(''):'<div class="notice success">Nenhuma pergunta pendente. Continue praticando!</div>')+btn('Explorar aulas','academy','','ghost')+'</article></div>'+
- section('Histórico de provas e simulados')+'<div class="card rows">'+(p.exams.length?p.exams.slice(0,12).map(x=>'<div class="list-row"><div class="category-icon '+(x.score>=80?'':'gold')+'">'+(x.score>=80?'✓':'▤')+'</div><div class="rowtext"><strong>'+esc(x.name)+'</strong><small>'+new Date(x.date).toLocaleDateString('pt-BR')+' · '+x.right+'/'+x.count+' acertos</small></div><strong>'+x.score+'%</strong></div>').join(''):empty('Sem provas concluídas','Comece um simulado para registrar seu desempenho.'))+'</div>';
+ '<div class="split"><article class="card"><h2>Montar simulado</h2><form class="form-fields" id="quiz-config"><label>Área<select name="area">'+testAreas().map(x=>'<option value="'+x+'">'+esc(areaName(x))+'</option>').join('')+'</select></label><label>Nível<select name="level"><option value="all">Todos</option><option>Iniciante</option><option>Intermediário</option><option>Avançado</option></select></label><label>Questões<select name="count"><option>10</option><option>20</option><option>30</option><option>50</option></select></label><button class="btn primary">Começar simulado</button></form><p>As questões aparecem em ordem aleatória e têm explicações após cada resposta. A prova integradora é protegida e exige 24 acertos em 30 questões. Sair da página encerra a tentativa. Os simulados podem ser pausados.</p></article><article class="card"><h2>Revisão inteligente</h2><p>Se você errar, a pergunta entra na fila de revisão. Uma resposta correta a retira da fila, mas o histórico fica preservado.</p>'+ (m.pending?wrongQueue().slice(0,5).map(q=>'<div class="pro-queue"><strong>'+esc(q.title)+'</strong><span>'+profState().attempts[q.id].wrong+' erro(s)</span></div>').join(''):'<div class="notice success">Nenhuma pergunta pendente. Continue praticando!</div>')+btn('Explorar aulas','academy','','ghost')+'</article></div>'+
+ guardNotice()+section('Histórico de provas e simulados')+'<div class="card rows">'+(p.exams.length?p.exams.slice(0,12).map(x=>'<div class="list-row"><div class="category-icon '+(x.score>=80?'':'gold')+'">'+(x.score>=80?'✓':'▤')+'</div><div class="rowtext"><strong>'+esc(x.name)+'</strong><small>'+new Date(x.date).toLocaleDateString('pt-BR')+' · '+x.right+'/'+x.count+' acertos</small></div><strong>'+x.score+'%</strong></div>').join(''):empty('Sem provas concluídas','Comece um simulado para registrar seu desempenho.'))+'</div>';
  $('#quiz-config').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target),area=f.get('area'),level=f.get('level');let items=questionBank.filter(q=>(area==='all'||q.area===area)&&(level==='all'||q.level===level));startQuiz(items,Number(f.get('count')),areaName(area),false)};
  $('#review-start').onclick=()=>startQuiz(wrongQueue(),Math.min(30,m.pending),'Revisão de erros',false);
  $('#final-start').onclick=startFinal;
@@ -62,30 +62,35 @@ function examsPage(){
 function startQuiz(items,count,name,final){
  if(!items.length)return toast('Não existem questões para esta seleção.');
  let list=bankMix(items,Date.now()>>>0).slice(0,count);if(count>items.length)toast('Há '+items.length+' questões disponíveis com esses filtros.');
- if(final){list=tracks.flatMap((t,i)=>bankMix(items.filter(q=>q.area===t.id),(Date.now()+i)>>>0).slice(0,5));list=bankMix(list,Date.now()>>>0)}
+ if(final){const seed=crypto.getRandomValues(new Uint32Array(1))[0];list=tracks.flatMap((t,i)=>bankMix(items.filter(q=>q.area===t.id),(seed+i)>>>0).slice(0,5));list=orderedAreaChoices(bankMix(list,seed))}
  beginAttempt({name,final,list,index:0,answers:[],shown:false});
 }
 function examRunPage(){
  const t=activeTest;if(!t){go('exams');return}
  if(t.index>=t.list.length){examResultPage();return}
- const assessed=t.final||!!t.areaId,areaId=t.areaId||t.practiceId;
+ const assessed=isAssessed(t),areaId=t.areaId||t.practiceId;
+ if(assessed&&!guardOK(t))return;
  const q=t.list[t.index],current=t.answers[t.index],isDone=current!==undefined;
- $('#view').innerHTML=title(t.name,'Questão '+(t.index+1)+' de '+t.list.length,areaId?btn('Pausar','area',areaId):btn('Sair da prova','exams'))+
- (areaId&&t.index===0?'<p class="exam-guide">'+(t.areaId?'Acerte 16 de 20 para passar. As respostas confirmadas são definitivas. Se pausar, retome nesta mesma aba.':'Este simulado é só para treinar. Confira a explicação após cada resposta.')+'</p>':'')+
+ $('#view').innerHTML=title(t.name,'Questão '+(t.index+1)+' de '+t.list.length,assessed?'<button class="btn ghost" id="leave-assessment">Encerrar tentativa</button>':areaId?btn('Pausar','area',areaId):btn('Pausar simulado','exams'))+
+ (assessed?'<p class="exam-guide">● Prova protegida · Mantenha esta tela aberta. Meta de '+(t.final?'24 de 30':'16 de 20')+' acertos. A resposta confirmada é definitiva.</p>':areaId&&t.index===0?'<p class="exam-guide">Este simulado é só para treinar. Confira a explicação após cada resposta.</p>':'')+
  '<div class="progress"><div style="width:'+Math.round(t.index/t.list.length*100)+'%"></div></div><div class="spacer"></div><article class="card pro-question"><div class="card-top"><span class="badge">'+esc(areaId?(q.caseRole?'Estudo de caso':'Conhecimentos da área'):areaName(q.area))+'</span>'+badge(q.level)+'</div><p class="pro-question-topic">'+esc(courses.find(c=>c.id===q.course)?.title||'Trilha rápida')+'</p><h2>'+esc(q.question)+'</h2><form id="quiz-answer">'+q.options.map((o,j)=>'<label class="option '+(isDone&&j===current?'selected':'')+'"><input required type="radio" name="answer" value="'+j+'" '+(current===j?'checked':'')+' '+(isDone?'disabled':'')+'>'+esc(o)+'</label>').join('')+
  (isDone?(!assessed?'<div class="notice '+(current===q.correct?'success':'error')+'">'+(current===q.correct?'✓ Correto.':'Resposta correta: '+esc(q.answer))+'<p>'+esc(q.explain)+'</p></div>':'<div class="notice">Resposta registrada.</div>')+'<div class="actions"><button type="button" id="quiz-next" class="btn primary">'+(t.index+1===t.list.length?'Finalizar prova':'Próxima questão')+'</button>'+(!assessed?btn('Estudar conceito',q.route,q.param,'ghost'):'')+'</div>':'<button class="btn primary">Confirmar resposta</button>')+'</form></article>';
- $('#quiz-answer').onsubmit=e=>{e.preventDefault();if(isDone||activeTest!==t||t.list[t.index]!==q)return;let f=new FormData(e.target);if(f.get('answer')===null)return;let a=Number(f.get('answer'));if(!Number.isInteger(a)||a<0||a>=q.options.length)return;t.answers[t.index]=a;keepExam();if(!assessed){answerStats(q,a===q.correct);save()}examRunPage();$('#quiz-next')?.focus?.({preventScroll:true})};
+ if(assessed)$('#leave-assessment').onclick=askToLeave;
+ $('#quiz-answer').onsubmit=e=>{e.preventDefault();if(isDone||activeTest!==t||t.list[t.index]!==q||!guardOK(t))return;let f=new FormData(e.target);if(f.get('answer')===null)return;let a=Number(f.get('answer'));if(!Number.isInteger(a)||a<0||a>=q.options.length)return;t.answers[t.index]=a;keepExam();if(!assessed){answerStats(q,a===q.correct);save()}examRunPage();$('#quiz-next')?.focus?.({preventScroll:true})};
  if(isDone)$('#quiz-next').onclick=async e=>{
-   if(activeTest!==t||t.index>=t.list.length||t.list[t.index]!==q)return;
+   if(activeTest!==t||t.index>=t.list.length||t.list[t.index]!==q||!guardOK(t))return;
    e.currentTarget.disabled=true;
    if(t.index+1===t.list.length){
     let right=t.list.filter((x,i)=>t.answers[i]===x.correct).length;
     const date=Date.now();
+    if(assessed&&(t.answers.length!==t.list.length||!t.list.every((q,i)=>Number.isInteger(t.answers[i])&&t.answers[i]>=0&&t.answers[i]<q.options.length)||t.final&&t.list.length!==30))return stopGuard('invalid');
+    if(t.campus&&!campusFinish(t,right,date))return stopGuard('invalid');
     if(t.areaId){
-     if(!validAreaPaper(t)||t.answers.length!==AREA_COUNT){activeTest=null;keepExam();go('area',t.areaId);toast('Confira os requisitos antes de iniciar uma nova prova.');return}
+     if(!validAreaPaper(t)||t.answers.length!==AREA_COUNT)return stopGuard('invalid');
      recordAreaResult(t,right,date)
     }
     if(assessed){
+     releaseGuard();
      if(t.final&&!t.areaId&&right>=24)profState().passed=true;
      t.list.forEach((item,i)=>answerStats(item,t.answers[i]===item.correct))
     }
@@ -99,8 +104,8 @@ function examRunPage(){
 function examResultPage(){
  const t=activeTest;if(!t){go('exams');return}
  const right=t.list.filter((q,i)=>t.answers[i]===q.correct).length,score=Math.round(100*right/t.list.length);
- $('#view').innerHTML=title('Resultado da prova',t.name,(t.areaId||t.practiceId)?btn('Voltar à área','area',t.areaId||t.practiceId):btn('Centro de provas','exams'))+
- '<div class="pro-banner"><div><div class="eyebrow">'+(t.areaId?(score>=80?'APROVAÇÃO NA ÁREA':'ABAIXO DA NOTA MÍNIMA'):score>=80?'META ATINGIDA':'CONTINUE EVOLUINDO')+'</div><h2>'+right+' de '+t.list.length+' acertos</h2>'+(areaResultAction(t,right)||'<p>'+(score>=80?'Bom trabalho! Continue consolidando os conceitos.':'Revise as explicações e faça uma nova prova.')+'</p>'+(t.final&&score>=80?btn('Emitir certificado da prova','certificate','exam-integrated','primary'):btn('Revisar meus erros','exams','','primary')))+'</div><div class="pro-bignum"><strong>'+score+'%</strong><span>Nota final</span></div></div>'+
+ $('#view').innerHTML=title('Resultado da prova',t.name,t.campus?btn('Voltar ao Campus','campus'):(t.areaId||t.practiceId)?btn('Voltar à área','area',t.areaId||t.practiceId):btn('Centro de provas','exams'))+
+ '<div class="pro-banner"><div><div class="eyebrow">'+(t.areaId?(score>=80?'APROVAÇÃO NA ÁREA':'ABAIXO DA NOTA MÍNIMA'):score>=80?'META ATINGIDA':'CONTINUE EVOLUINDO')+'</div><h2>'+right+' de '+t.list.length+' acertos</h2>'+(campusAction(t,right)||areaResultAction(t,right)||'<p>'+(score>=80?'Bom trabalho! Continue consolidando os conceitos.':'Revise as explicações e faça uma nova prova.')+'</p>'+(t.final&&score>=80?btn('Emitir certificado da prova','certificate','exam-integrated','primary'):btn('Revisar meus erros','exams','','primary')))+'</div><div class="pro-bignum"><strong>'+score+'%</strong><span>Nota final</span></div></div>'+
  section('Gabarito comentado')+'<div class="pro-results">'+t.list.map((q,i)=>'<details class="card"><summary><span class="badge '+(t.answers[i]===q.correct?'done':'advanced')+'">'+(t.answers[i]===q.correct?'✓ Acerto':'× Erro')+'</span> '+esc(q.question)+'</summary><p><strong>Sua resposta:</strong> '+esc(q.options[t.answers[i]])+'</p><p><strong>Correta:</strong> '+esc(q.answer)+'</p><p>'+esc(q.explain)+'</p>'+btn('Revisar aula',q.route,q.param,'ghost')+'</details>').join('')+'</div>';
  if(t.areaId&&right<AREA_MIN)$('#retry-area').onclick=()=>startArea(t.areaId);
 }

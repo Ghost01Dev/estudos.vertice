@@ -24,7 +24,7 @@ for(const role of careerRoles){
  areaQuestionSets.set(role.id,cases)
 }
 // Cada questão cobre uma aula diferente. Redes já faz parte do núcleo comum.
-function areaPaper(role,seed=Date.now()){
+function areaPaper(role,seed=crypto.getRandomValues(new Uint32Array(1))[0]){
  const pick=(xs,suffix)=>bankMix(xs,bankSeed(role.id+'-'+seed+'-'+suffix));
  const cases=pick(areaQuestionSets.get(role.id),'cases').slice(0,6);
  const used=new Set(cases.map(q=>q.lesson)),list=[...cases];
@@ -66,7 +66,7 @@ function recordAreaResult(t,right,date){
 }
 function attemptOpen(){return activeTest&&activeTest.index<activeTest.list.length}
 function beginAttempt(attempt){
- const begin=()=>{activeTest=attempt;keepExam();go('exam-run')};
+ const begin=()=>{if(isAssessed(attempt))return guardPrompt(attempt);activeTest=attempt;keepExam();go('exam-run')};
  if(!attemptOpen())return begin();
  openModal('Substituir a tentativa atual?','<p>Você está na questão '+(activeTest.index+1)+' de '+activeTest.list.length+' de <strong>'+esc(activeTest.name)+'</strong>. Iniciar outra prova encerra essa tentativa sem nota.</p><div class="actions">'+btn('Retomar tentativa','exam-run','','primary')+'<button class="btn ghost" id="replace-attempt">Iniciar outra</button><button class="btn" data-action="close-modal">Cancelar</button></div>');
  $('#replace-attempt').onclick=()=>{closeModal();begin()}
@@ -128,12 +128,12 @@ function areaPage(){
   '<div class="area-picker"><label for="area-role">Área de formação</label>'+roleSelect('area-role',role)+'</div>'+
   '<section class="pro-banner area-banner"><div class="area-copy"><div class="eyebrow">'+status+'</div><h2>'+esc(d.name)+'</h2><p>'+esc(role.description)+'</p><div class="meta"><span>'+d.done+' de '+d.total+' aulas</span><strong>'+pct+'%</strong></div><div class="progress"><div style="width:'+pct+'%"></div></div><div class="actions">'+next+'<button class="btn ghost" id="area-mock">'+(attemptOpen()&&activeTest.practiceId===role.id?'Retomar simulado':'Simulado · 5 questões')+'</button></div>'+summary+'</div>'+areaEmblem+'</section>'+
   '<div class="area-steps"><article class="card"><div class="eyebrow">01 · Formação</div><h3>'+path.length+' cursos · '+certificateDuration(d.minutes)+'</h3><p>Conclua os exercícios das '+d.total+' aulas. Uma aula comum a várias áreas conta para todas elas.</p></article>'+
-  '<article class="card"><div class="eyebrow">02 · Prova final</div><h3>16 de 20 acertos · 80%</h3><p>Resolva 6 casos e 14 questões da formação. Veja o gabarito no fim e tente de novo se precisar.</p></article>'+
+  '<article class="card"><div class="eyebrow">02 · Prova final</div><h3>16 de 20 acertos · 80%</h3><p>Resolva 6 casos e 14 questões da formação. A prova protegida exige permanência na página. Você pode tentar novamente.</p></article>'+
   '<article class="card"><div class="eyebrow">03 · Certificado</div><h3>PDF com nome e nota</h3><p>O certificado de aprovação exige a prova final. O simulado serve apenas para treinar.</p>'+btn(issued?'Abrir PDF e registro':d.passed?'Confirmar nome':'Ver modelo do certificado','certificate',d.id,'ghost')+'</article></div>'+
   section('Cursos da formação')+'<div class="card rows area-path">'+path.map((c,i)=>{
    const done=c.lessons.filter(l=>academyDone(l.id)).length;
    return '<div class="list-row"><span class="area-num '+(done===c.lessons.length?'complete':'')+'">'+(done===c.lessons.length?'✓':String(i+1).padStart(2,'0'))+'</span><div class="rowtext"><strong>'+esc(c.title)+'</strong><small>'+done+'/'+c.lessons.length+' aulas · '+c.level+'</small></div>'+btn(done===c.lessons.length?'Revisar':done?'Continuar':'Estudar','course',c.id,'ghost')+'</div>'
-  }).join('')+'</div><p class="area-note">Certificado educacional do CyberForge Lab. A correção e a consulta do código são feitas neste navegador. Exporte os dados em Configurações para levar seu progresso a outro dispositivo.</p>';
+  }).join('')+'</div><p class="area-note">Certificado educacional do CyberForge Lab. A correção e a consulta do código são feitas neste navegador. Exporte os dados em Configurações para levar seu progresso a outro dispositivo.</p>'+btn('Formação avançada no Campus','campus','','ghost');
  $('#area-role').onchange=e=>go('area',e.target.value);
  $('#area-mock').onclick=()=>startArea(role.id,true);
  if(!first&&!d.passed)$('#area-start').onclick=()=>startArea(role.id)

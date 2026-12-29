@@ -2,13 +2,16 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; worker-src 'none'; frame-src 'none'; manifest-src 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="description" content="Aprenda segurança digital com trilhas, desafios e laboratórios interativos em português.">
 <title>CyberForge Lab — Academia de segurança digital</title>
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="pro.css?v=areas3">
+<link rel="stylesheet" href="style.css?v=campus1" integrity="sha384-dUy/pOs4cBZenUqkNlkLOFqN0cK6+ctVSW2YvtVYUrPu/Bmb7PxzOl67bsthWdAP"><link rel="stylesheet" href="pro.css?v=campus1" integrity="sha384-7vXFsbmCWkQnpIns8JoHrDiWdBdWDqBbbQZpto/+mZU2GcjX9vxkf4Bfyxg7YpCk">
+<link rel="stylesheet" href="campus.css?v=campus1" integrity="sha384-k0tSIdBCqpcYxA3J22nrnuDg1WPj+0Cvbmz8mLLXZhTkf9kc1snd2pyOcOoysSiX">
 </head>
 <body>
-<div class="shell">
+<div id="startup" class="card" role="status"><strong>CyberForge Lab</strong><p>Conferindo os arquivos do site. Se esta tela persistir, atualize a página e verifique sua conexão. Não é necessário apagar seu progresso.</p><noscript>Ative o JavaScript para estudar.</noscript></div>
+<div id="site-root" hidden><div class="shell">
 <aside id="sidebar">
 <div class="brand"><div class="logo"><span>⌘</span></div><div><strong>CYBER<span>FORGE</span></strong><small>ACADEMY / LAB</small></div></div>
 <button class="workspace" data-route="settings"><span class="status-dot"></span><span data-sync>Progresso local</span></button>
@@ -19,8 +22,8 @@
 <header class="topbar"><button id="menu-toggle" class="iconbtn mobile" aria-label="Abrir menu">☰</button><div class="breadcrumb"><span>CyberForge</span><span class="slash">/</span><strong id="breadcrumb">Visão geral</strong></div><div class="top-actions"><button class="search-top" id="open-search"><span>⌕</span> <span>Buscar na plataforma</span><kbd>Ctrl K</kbd></button><button class="iconbtn" data-route="profile" title="Meu perfil">◉</button><div class="xp-chip"><span>⚡</span> <b id="header-xp">0</b> XP</div></div></header>
 <section id="view" tabindex="-1"></section>
 <footer><span>CyberForge Lab — treinamento ético de segurança digital</span><span><span class="status-dot"></span> Ambiente simulado</span></footer>
-</main></div>
+</main></div></div>
 <div class="overlay" id="overlay" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="icons.js"></script><script src="data.js"></script><script src="academy-data.js"></script><script src="expansion-data.js"></script><script src="academy.js?v=areas3"></script><script src="certificates.js?v=areas3"></script><script src="operations-data.js"></script><script src="operations.js"></script><script src="routine.js"></script><script src="professional.js?v=areas3"></script><script src="journey.js?v=areas3"></script><script src="area-cases.js?v=areas3"></script><script src="area.js?v=areas3"></script><script src="local.js?v=areas3"></script><script src="app.js?v=areas3"></script>
+<script src="icons.js?v=campus1" integrity="sha384-GlyKo5q2IrYuLSWS3cFcGj7xNNu2xpEnKi5PTvc6MQJtMfqDvqqmvRZCKix+YzRX"></script><script src="data.js?v=campus1" integrity="sha384-xfEeaQA3k1PS2jqw36YJEVK+OBvf6Ka/1eLyk2cIRW0Pms3TOTUoXDZ9lAh2o4O6"></script><script src="academy-data.js?v=campus1" integrity="sha384-f3Q5j+lOn4B4uvpTZt8qs093tndiWIWToHzm8hVJ33jZoht2JuuAKofV8nWMTXlK"></script><script src="expansion-data.js?v=campus1" integrity="sha384-xxCELQlrpWRQS5TWD5l28C3txBr/7Rk4UZkl+R9WvNeq5XT6PYkfO/7ifL/s6LbQ"></script><script src="academy.js?v=campus1" integrity="sha384-sVVS5PnHMi7d43EDpWvqZU0aFSLPEo1NpPFB6DrNafr6YY9SEE/V92dOwUn0a7Ip"></script><script src="certificates.js?v=campus1" integrity="sha384-0D8KyqqFN5LRaXQO7sRxf4qwMzBsZWYLEEqXsSb+COY+XjGCvCohcdKztux9NpU2"></script><script src="operations-data.js?v=campus1" integrity="sha384-5NmDRaLtBe6hdRH5FzvXLSdHBx2qbdU0xFZT8DWd4SP0/yoF3IekC6wlHj3GLz0+"></script><script src="operations.js?v=campus1" integrity="sha384-ioDDrvs1bvtWeg8XD+/bPaRLzYThCV8K75rxjsYHd6ucbUsqIIPZQ6+s799BcKyV"></script><script src="routine.js?v=campus1" integrity="sha384-UCSo4m61wjVmPlHpEArsd/yzFs/PcsGpPws6z+LyA2uhGcIjzEiuQUJI5klo5nXr"></script><script src="professional.js?v=campus1" integrity="sha384-qd475mfJv+qtRkquLZ3KFm88PPwR1e9FnXpVWF2c8n17nVJyAyp/vTegvDHIY/Af"></script><script src="journey.js?v=campus1" integrity="sha384-xgPGst4vCRdfv2M3cLEGqswjDkhr5WwZzJN6QLXdMCTKyDb7CebtFdN9rQ1eguMM"></script><script src="area-cases.js?v=campus1" integrity="sha384-7Vg6fhFg0DTci3CKNnGwJUMaZgekd76MFXXyuEFwINWtFsU6MKMyMALvkadXENl0"></script><script src="area.js?v=campus1" integrity="sha384-e5gQMh4i7v/tclpRdV+6B2P8UnX7ephXbKPeAdIe9aemyQR59wbnxMLDP6rfwrvK"></script><script src="local.js?v=campus1" integrity="sha384-FHUqIdc9lXwLZsNfDsiErFOe2cwcUz5zjHTcI7lgLmrZl4w9m+4R4k443igbIV/r"></script><script src="security.js?v=campus1" integrity="sha384-oqhMxH5ACT9F1cLkTeOUdMC8gBkX9aavZAh63gd4avq+qVP7gw68BfodyLoy8jYF"></script><script src="campus-data.js?v=campus1" integrity="sha384-yGpvIMoZoNTkIy2qxpqhplA60ViDQqMgDnA1+yA6AqoUZvI5dA6Hxwedq0Loi/Vy"></script><script src="campus.js?v=campus1" integrity="sha384-7R3Y3HiWiQ9HhSaQq2CtfN8RgXIT+FdE1YvDBAbiaqjsSeWmSYBEtx+fw7Zy2n4R"></script><script src="app.js?v=campus1" integrity="sha384-NQ8Uh/dOwkHxhTV3+K0Pbi/RzOGvmiHHtxdhCiq0/dL/ytyey2vm/8CcT+WKvDVD"></script>
 </body></html>
